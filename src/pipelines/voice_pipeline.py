@@ -63,7 +63,7 @@ def process_bulk_audio(audio_bytes,candidates_dict,threshold=0.65):
                 sid,score=identify_speaker(embedding,candidates_dict,threshold)
 
                 if sid:
-                    if sid not in identify_speaker or score>identifies_results[sid]:
+                    if sid not in identifies_results or score>identifies_results[sid]:
                         identifies_results[sid]=score
 
             return identifies_results
