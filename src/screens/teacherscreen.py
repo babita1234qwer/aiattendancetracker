@@ -92,11 +92,11 @@ def teacher_tab_take_attendance():
     if not subjects:
         st.warning('you havent created any subjects yet! Please create one to begin!')
         return
-    subject_options={f"{s['name']}={s['subject_code']}" for s in subjects}
+    subject_options={f"{s['name']}-{s['subject_code']}":s['subject_id'] for s in subjects}
     col1,col2=st.columns([3,1],vertical_alignment="bottom")
 
     with col1:
-       selected_subject_label=st.selectbox('Select Subject',options=list(subject_options.keys()))
+       selected_subject_label=st.selectbox('Select Subject',options=list(subject_options))
 
     with col2:
         if st.button("Add Photos",type="primary",icon=":material/photo_prints:",width="stretch"):
@@ -134,7 +134,7 @@ def teacher_tab_take_attendance():
 
                             all_detected_id.setdefault(student_id,[]).append(f"Photo {idx+1}")
 
-                enrolled_res=supabase.table('subject_students').select("*,students((*)").eq("subject_id",selected_subject_id).execute()
+                enrolled_res=supabase.table('subject_students').select("*,students(*)").eq("subject_id",selected_subject_id).execute()
                 enrolled_students=enrolled_res.data
 
                 if not enrolled_students:
@@ -170,9 +170,9 @@ def teacher_tab_take_attendance():
 
                         attendance_result_dialog(pd.DataFrame(results),attendance_to_log)
                     
-            with c3:
-                if st.button('Use Voice Attendance',type='primary',width='stretch',icon=':material/mic:'):
-                    voice_attendance_dialog(selected_subject_id)
+    with c3:
+        if st.button('Use Voice Attendance',type='primary',width='stretch',icon=':material/mic:'):
+            voice_attendance_dialog(selected_subject_id)
 
 
 
@@ -194,9 +194,9 @@ def teacher_tab_manage_subjects():
     if subjects:
         for sub in subjects:
             stats = [
-    ("👥", "Students", sub['total_students']),
-    ("⏰", "Classes", sub['total_classes'])
-]
+           ("👥", "Students", sub['total_students']),
+         ("⏰", "Classes", sub['total_classes'])
+         ]
         
 
         def share_btn():
@@ -216,49 +216,53 @@ def teacher_tab_manage_subjects():
 
 
 def teacher_tab_attendance_records():
-    st.header("Attendance Records")
+    st.header('Attendance Records')
 
-    teacher_id=st.session_state.teacher_data['teacher_id']
+    teacher_id = st.session_state.teacher_data['teacher_id']
 
-    records=get_attendance_for_teacher(teacher_id)
-
+    records = get_attendance_for_teacher(teacher_id)
 
     if not records:
         return
-
-    data=[]
+    
+    data = []
 
     for r in records:
-        ts=r.get('timestamp')
+        ts = r.get('timestamp')
 
         data.append({
-          "ts_group":ts.split(".")[0] if ts else None,
-           "Time":datetime.fromisoformat(ts).strftime("%Y-%m-%d %I:%M %p") if ts else "N'A",
-           "Subject":r['subjects']['name'],
-           "Subject Code":r['subjects']['subject_code'],
-           "is_present":bool(r.get('is_present',False))})
+            "ts_group": ts.split(".")[0] if ts else None,
+            "Time": datetime.fromisoformat(ts).strftime("%Y-%m-%d %I:%M %p") if ts else "N'A",
+            "Subject": r['subjects']['name'],
+            "Subject Code":r['subjects']['subject_code'],
+            "is_present": bool(r.get('is_present', False))
+        })
 
-    df=pd.DataFrame(data)
 
-    summary=(
-        df.groupby(['ts_group','Subject','Subject Code']).agg(
-            Present_Count=('is_present', 'sum'),
-            Total_Count=('is_present', 'count')
+    df = pd.DataFrame(data)
+
+
+
+    summary = (
+        df.groupby(['ts_group', 'Time', 'Subject', 'Subject Code'])
+        .agg(
+            Present_Count = ('is_present', 'sum'),
+            Total_Count =('is_present', 'count')
         ).reset_index()
 
     )
 
-    summary['Attendance Stats']=(
-        " "+summary['Present_Count'].astype(str)+"/"+summary['Total_Count'].astype(str)+' Students'
+    summary['Attendance Stats'] = (
+        "✅ " + summary['Present_Count'].astype(str) + " /"
+        + summary['Total_Count'].astype(str) + ' Students'
     )
 
+    display_df = ( summary.sort_values(by='ts_group' ,ascending=False)
+                  [['Time', 'Subject', 'Subject Code', 'Attendance Stats']]
+                  )
+    
+    st.dataframe(display_df, width='stretch', hide_index=True)
 
-    display_df=( summary.sort_values(by='ts_group',ascending=False) 
-                [['Time','Subject','Subject Code','Attendance Stats']])
-
-
-    st.dataframe(display_df,width='stretch',hide_index=True)
-      
 def login_tecaher(username,password):
     if not username or not password:
         return False
