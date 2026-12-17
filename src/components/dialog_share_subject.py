@@ -9,7 +9,7 @@ from src.ui.base_layout import style_base_layout
 
 def share_subject_dialog(subject_name,subject_code):
     
-    app_domain="http://localhost:8501"
+    app_domain="snapclass-main.steamlit.app"
     join_url=f"{app_domain}/?join-code={subject_code}"
 
     st.markdown(
